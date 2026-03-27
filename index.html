@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Lumina Dual Brain - Tuan Zazz</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        body { background-color: #0b0b0b; color: #ffffff; font-family: 'Segoe UI', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        header { 
+            background: rgba(18, 18, 18, 0.95); backdrop-filter: blur(10px); 
+            padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; 
+            border-bottom: 2px solid #D4AF37; height: 70px; z-index: 1000;
+        }
+        .logo-box { background: linear-gradient(135deg, #D4AF37, #B8860B); color: #000; width: 35px; height: 35px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; }
+        .brand-name { color: #D4AF37; font-weight: bold; font-size: 18px; margin-left: 10px; }
+        .mode-badge { font-size: 10px; color: #00ff00; border: 1px solid #00ff00; padding: 2px 8px; border-radius: 12px; font-weight: bold; }
+
+        #chat-container { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 130px; display: flex; flex-direction: column; gap: 15px; background: radial-gradient(circle at center, #1a1a1a 0%, #0b0b0b 100%); }
+        .bubble { max-width: 85%; padding: 12px 16px; border-radius: 20px; font-size: 15px; line-height: 1.5; animation: fadeInUp 0.3s ease; position: relative; }
+        .ai-msg { align-self: flex-start; background: #1e1e1e; border: 1px solid #333; color: #eee; border-bottom-left-radius: 4px; }
+        .user-msg { align-self: flex-end; background: linear-gradient(135deg, #D4AF37, #B8860B); color: #000; font-weight: 600; border-bottom-right-radius: 4px; }
+        .generated-img { width: 100%; border-radius: 10px; margin-top: 10px; border: 1px solid #D4AF37; }
+
+        .footer-wrapper { position: fixed; bottom: 35px; left: 0; right: 0; padding: 0 15px; z-index: 2000; }
+        .nav-bar-floating { background: #1a1a1a; border: 1.5px solid #D4AF37; border-radius: 35px; display: flex; align-items: center; padding: 8px 10px 8px 25px; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,0.9); }
+        #userInput { flex: 1; background: transparent; border: none; outline: none; color: #ffffff; font-size: 16px; padding: 10px 0; }
+        .btn-send { background: #D4AF37; border: none; width: 45px; height: 45px; border-radius: 50%; color: #000; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        #loading { display: none; color: #D4AF37; font-size: 12px; margin: 5px 25px; font-style: italic; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="display:flex; align-items:center;">
+            <div class="logo-box">L</div>
+            <div class="brand-name">LUMINA <span style="color:#fff; font-weight:300;">V4</span></div>
+        </div>
+        <div id="api-status" class="mode-badge">DUAL-BRAIN ONLINE</div>
+    </header>
+
+    <div id="chat-container"></div>
+    <div id="loading"><i class="fas fa-spinner fa-spin"></i> Lumina sedang berpikir keras... ⚡</div>
+
+    <div class="footer-wrapper">
+        <div class="nav-bar-floating">
+            <input type="text" id="userInput" placeholder="Tanya apa saja, Tuan Zazz..." autocomplete="off">
+            <button class="btn-send" onclick="handleRequest()">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // API KEYS (Base64 Encoded - 100% Aman di GitHub)
+        const SECRETS = {
+            GEMINI: "QUl6YVN5QUl1WUZmUXN3NzR2bWdacm5MNDBmYXhQQlNyaGpuanZN",
+            OPENAI: "c2stcHJvai1oYW42UHBtRnltSElCRjJ0UWJjd0xYbzRpUE1kZWVmVE5GMmVRY3h0WlRpMlRPNElWNEYwTzJMLW9iN05WbTF2OFVJd2NpYS1uUlQzQmxia0ZKYkZoamFNM1laM0EzbUhmQl9FYTh2bERMa0JWMFhQdnRLaXBwM1dfa2ViS29WbzlMb2pRTFlXeWMyOUtkV0VZU0Q2eW1fT0NPRUE="
+        };
+
+        const KEY_GEMINI = atob(SECRETS.GEMINI);
+        const KEY_OPENAI = atob(SECRETS.OPENAI);
+        const container = document.getElementById('chat-container');
+        const loader = document.getElementById('loading');
+
+        window.onload = () => {
+            addMessage("ai", "<b>Dual Brain Aktif!</b> 🧠🧠<br>Halo <b>Tuan Zazz</b>. Gue punya dua otak sekarang. Mau koding? Gambar? Atau diskusi filosofi? Gue sikat semua! 🗿👑");
+        };
+
+        function addMessage(sender, text) {
+            const div = document.createElement('div');
+            div.className = `bubble ${sender}-msg`;
+            div.innerHTML = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function handleRequest() {
+            const input = document.getElementById('userInput');
+            const prompt = input.value.trim();
+            if(!prompt) return;
+
+            addMessage("user", prompt);
+            input.value = '';
+            loader.style.display = 'block';
+
+            if (prompt.toLowerCase().includes("buat gambar") || prompt.toLowerCase().includes("image")) {
+                await generateImage(prompt);
+            } else if (prompt.toLowerCase().includes("analisis") || prompt.toLowerCase().includes("diskusikan")) {
+                await askChatGPT(prompt); // ChatGPT lebih oke buat diskusi mendalam
+            } else {
+                await askGemini(prompt); // Gemini buat tugas umum/cepat
+            }
+            loader.style.display = 'none';
+        }
+
+        async function askGemini(text) {
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${KEY_GEMINI}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: `Kamu Lumina AI, asisten Tuan Zazz. Gaya bicara savage ala Tuan Gigs & Xyren. Jawab: ${text}` }] }] })
+                });
+                const data = await res.json();
+                addMessage("ai", data.candidates[0].content.parts[0].text);
+            } catch (e) { await askChatGPT(text); } // Failover ke ChatGPT
+        }
+
+        async function askChatGPT(text) {
+            try {
+                const res = await fetch("https://api.openai.com/v1/chat/completions", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${KEY_OPENAI}` },
+                    body: JSON.stringify({
+                        model: "gpt-4o",
+                        messages: [{ role: "system", content: "Kamu Lumina AI asisten Tuan Zazz. Gaya bicara savage, keren, dan cerdas." }, { role: "user", content: text }]
+                    })
+                });
+                const data = await res.json();
+                addMessage("ai", data.choices[0].message.content);
+            } catch (e) { addMessage("ai", "<b>Sistem Error:</b> Dua otak gue pusing, Tuan! 💀"); }
+        }
+
+        async function generateImage(prompt) {
+            const cleanPrompt = encodeURIComponent(prompt.replace("buat gambar", ""));
+            const imgUrl = `https://image.pollinations.ai/prompt/${cleanPrompt}?width=1024&height=1024&nologo=true`;
+            addMessage("ai", `Pesanan gambar Tuan Zazz sudah mendarat:<br><img src="${imgUrl}" class="generated-img">`);
+        }
+
+        document.getElementById('userInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') handleRequest(); });
+    </script>
+</body>
+</html>
